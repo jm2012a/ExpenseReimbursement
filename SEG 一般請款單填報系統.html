@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>外出費用與代墊支出 - 線上請款表單</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f0ebf8; /* 經典 Google 表單淡紫灰背景 */
+            color: #202124;
+        }
+        /* Google Form 卡片底線動畫 */
+        .gform-input {
+            border: none;
+            border-bottom: 1px solid #dadce0;
+            border-radius: 4px 4px 0 0;
+            background-color: #f8f9fa;
+            transition: all 0.2s ease;
+        }
+        .gform-input:focus {
+            outline: none;
+            background-color: #f1f3f4;
+            border-bottom: 2px solid #673ab7;
+        }
+        .gform-card {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #dadce0;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+        }
+        .gform-header-bar {
+            height: 10px;
+            background-color: #673ab7;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        /* Toast 動畫 */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideUp 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-16">
+
+    <!-- 頂部導覽與快捷操作列 -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-[#673ab7] text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-file-invoice-dollar text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-gray-800 leading-tight">SEG 一般請款單填報系統</h1>
+                    <p class="text-xs text-gray-500 hidden sm:block">對應工作表：外出費用與代墊支出</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <button onclick="resetCustomTags()" title="清除所有自訂快選標籤並還原預設值" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-md transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-tags"></i>
+                    <span class="hidden md:inline">重設自訂標籤</span>
+                </button>
+                <button onclick="loadSampleData()" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-[#673ab7] bg-purple-50 hover:bg-purple-100 rounded-md transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>載入範例資料</span>
+                </button>
+                <button onclick="clearAllData()" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-md transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span class="hidden sm:inline">清空明細</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        
+        <!-- 雙欄響應式佈局：左側填寫表單 (Google Form 風格)，右側即時統計與明細 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 左側：Google 表單填寫區 (佔 7 欄) -->
+            <div class="lg:col-span-7 space-y-4">
+                
+                <!-- 1. 表單標題卡片 -->
+                <div class="gform-card overflow-hidden">
+                    <div class="gform-header-bar"></div>
+                    <div class="p-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">外出費用與代墊支出申報表</h2>
+                        <p class="text-sm text-gray-600 leading-relaxed mb-4">
+                            請依實際發票或差旅紀錄填寫。資料新增後將自動歸類至右側「外出費用明細」與「代墊支出明細」，並即時計算總請款金額。
+                        </p>
+                        <div class="border-t border-gray-200 pt-3 flex items-center justify-between text-xs">
+                            <span class="text-red-600 font-medium">* 表示必填問題</span>
+                            <span class="text-gray-500" id="editModeBadge" style="display: none;">
+                                <span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-semibold">編輯模式中</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 基本資訊與費用類型選擇卡片 -->
+                <div class="gform-card p-6 space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-800 mb-1.5">
+                                申請月份 <span class="text-red-600">*</span>
+                            </label>
+                            <input type="month" id="claimMonth" value="2026-11" class="w-full px-3 py-2 text-sm gform-input">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-800 mb-1.5">
+                                申請人 <span class="text-red-600">*</span>
+                            </label>
+                            <input type="text" id="applicantName" value="James" placeholder="請輸入申請人姓名" class="w-full px-3 py-2 text-sm gform-input">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-100">
+                        <label class="block text-sm font-medium text-gray-800 mb-3">
+                            請選擇填報費用類型 <span class="text-red-600">*</span>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- 選項 A：外出費用 -->
+                            <label id="typeLabelTravel" onclick="switchFormType('travel')" class="cursor-pointer border-2 border-[#673ab7] bg-purple-50/60 rounded-lg p-3.5 flex items-start space-x-3 transition">
+                                <input type="radio" name="expenseType" value="travel" checked class="mt-1 text-[#673ab7] focus:ring-[#673ab7]">
+                                <div>
+                                    <div class="font-bold text-sm text-gray-900 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-car-side text-[#673ab7]"></i> 外出費用 (交通/差旅)
+                                    </div>
+                                    <div class="text-xs text-gray-500 mt-0.5">汽車里程(7元/km)、高鐵、捷運、台鐵、計程車等</div>
+                                </div>
+                            </label>
+
+                            <!-- 選項 B：代墊支出 -->
+                            <label id="typeLabelAdvance" onclick="switchFormType('advance')" class="cursor-pointer border border-gray-300 hover:bg-gray-50 rounded-lg p-3.5 flex items-start space-x-3 transition">
+                                <input type="radio" name="expenseType" value="advance" class="mt-1 text-[#673ab7] focus:ring-[#673ab7]">
+                                <div>
+                                    <div class="font-bold text-sm text-gray-900 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-receipt text-teal-600"></i> 代墊支出 (發票/雜支)
+                                    </div>
+                                    <div class="text-xs text-gray-500 mt-0.5">停車費、充電費、洗車、ETC儲值、材料、餐飲等</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3A. 「外出費用」專屬填寫區塊 -->
+                <div id="travelSection" class="space-y-4">
+                    <div class="gform-card p-6 space-y-5 border-l-4 border-l-[#673ab7]">
+                        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                            <h3 class="text-base font-bold text-[#673ab7] flex items-center gap-2">
+                                <i class="fa-solid fa-route"></i> 外出費用明細填寫
+                            </h3>
+                            <span class="text-xs bg-purple-100 text-[#673ab7] px-2.5 py-0.5 rounded-full font-medium">對應工作表上半部</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- 目的 -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-sm font-medium text-gray-800">
+                                        目的 <span class="text-red-600">*</span>
+                                    </label>
+                                    <button type="button" onclick="manualAddTag('travelPurpose', 'travelPurpose')" class="text-[11px] text-[#673ab7] hover:underline flex items-center gap-0.5 font-medium">
+                                        <i class="fa-solid fa-plus"></i> 加入快選
+                                    </button>
+                                </div>
+                                <input type="text" id="travelPurpose" value="外出" list="travelPurposeList" class="w-full px-3 py-2 text-sm gform-input" placeholder="預設：外出">
+                                <datalist id="travelPurposeList"></datalist>
+                                <div id="travelPurposeTags" class="flex flex-wrap gap-1.5 mt-2 items-center"></div>
+                            </div>
+
+                            <!-- 日期 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-800 mb-1.5">
+                                    日期 (Date) <span class="text-red-600">*</span>
+                                </label>
+                                <input type="date" id="travelDate" class="w-full px-3 py-2 text-sm gform-input">
+                            </div>
+                        </div>
+
+                        <!-- 交通工具 -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-sm font-medium text-gray-800">
+                                    交通工具 <span class="text-red-600">*</span>
+                                </label>
+                                <button type="button" onclick="manualAddTag('travelTransport', 'travelTransport')" class="text-[11px] text-[#673ab7] hover:underline flex items-center gap-0.5 font-medium">
+                                    <i class="fa-solid fa-plus"></i> 加入快選
+                                </button>
+                            </div>
+                            <input type="text" id="travelTransport" value="汽車" list="transportDatalist" oninput="handleTransportChange()" placeholder="選擇或直接輸入交通工具..." class="w-full px-3 py-2 text-sm gform-input">
+                            <datalist id="transportDatalist"></datalist>
+                            <div id="travelTransportTags" class="flex flex-wrap gap-1.5 mt-2 items-center"></div>
+                        </div>
+
+                        <!-- 地點 / 起訖站 + 快速標籤 -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-sm font-medium text-gray-800">
+                                    地點 / 起訖站 <span class="text-red-600">*</span>
+                                </label>
+                                <button type="button" onclick="manualAddTag('travelLocation', 'travelLocation')" class="text-[11px] text-[#673ab7] hover:underline flex items-center gap-0.5 font-medium">
+                                    <i class="fa-solid fa-plus"></i> 加入快選
+                                </button>
+                            </div>
+                            <input type="text" id="travelLocation" placeholder="例如：新竹-台北 或 案場地址（新輸入將自動加入快選）" class="w-full px-3 py-2 text-sm gform-input mb-2">
+                            <div id="travelLocationTags" class="flex flex-wrap gap-1.5 items-center"></div>
+                        </div>
+
+                        <!-- 里程數與費用計算區 -->
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3">
+                            <!-- 選擇汽車時顯示：里程數 + 每公里補助費用 -->
+                            <div id="carRateSection" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-3 border-b border-gray-200">
+                                <div id="mileageWrapper">
+                                    <label class="block text-sm font-medium text-gray-800 mb-1">
+                                        里程數 (km) <span id="mileageReqStar" class="text-red-600">*</span>
+                                    </label>
+                                    <input type="number" id="travelMileage" min="0" step="0.1" oninput="calculateTravelAmount()" placeholder="輸入公里數" class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded focus:outline-none focus:border-[#673ab7]">
+                                </div>
+
+                                <div id="rateWrapper">
+                                    <label class="block text-sm font-medium text-gray-800 mb-1">
+                                        每公里補助費用 (元/km) <span class="text-red-600">*</span>
+                                    </label>
+                                    <div class="relative">
+                                        <input type="number" id="travelRatePerKm" min="0" step="0.1" value="7" oninput="calculateTravelAmount()" placeholder="7" class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded focus:outline-none focus:border-[#673ab7] pr-14">
+                                        <span class="absolute right-3 top-2 text-xs text-gray-400 font-medium">元 / km</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 mt-1.5">
+                                        <span class="text-[11px] text-gray-400">常用費率：</span>
+                                        <button type="button" onclick="setRatePerKm(7)" class="px-1.5 py-0.5 text-[11px] bg-purple-100 hover:bg-purple-200 text-[#673ab7] rounded font-medium transition">7元</button>
+                                        <button type="button" onclick="setRatePerKm(8)" class="px-1.5 py-0.5 text-[11px] bg-gray-200 hover:bg-purple-100 text-gray-700 hover:text-[#673ab7] rounded transition">8元</button>
+                                        <button type="button" onclick="setRatePerKm(10)" class="px-1.5 py-0.5 text-[11px] bg-gray-200 hover:bg-purple-100 text-gray-700 hover:text-[#673ab7] rounded transition">10元</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 費用與合計預覽 -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-800 mb-1">
+                                        費用 (元) <span class="text-red-600">*</span>
+                                    </label>
+                                    <input type="number" id="travelFee" min="0" step="1" oninput="updateTravelTotalDisplay()" placeholder="0" class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded focus:outline-none focus:border-[#673ab7]">
+                                    <p id="feeHint" class="text-[11px] text-[#673ab7] mt-1 font-medium">
+                                        <i class="fa-solid fa-calculator"></i> 0 km × 7 元/km = NT$ 0
+                                    </p>
+                                </div>
+
+                                <!-- 合計預覽 -->
+                                <div class="flex flex-col justify-center bg-white p-3 rounded border border-purple-200 h-full">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-500">本筆合計 (TWD)</span>
+                                        <span id="liveFormulaBadge" class="text-[11px] bg-purple-50 text-[#673ab7] px-2 py-0.5 rounded font-medium">0 km × 7 元/km</span>
+                                    </div>
+                                    <div class="text-xl font-bold text-[#673ab7] mt-1">
+                                        NT$ <span id="travelTotalPreview">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3B. 「代墊支出」專屬填寫區塊 -->
+                <div id="advanceSection" class="space-y-4 hidden">
+                    <div class="gform-card p-6 space-y-5 border-l-4 border-l-teal-600">
+                        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                            <h3 class="text-base font-bold text-teal-700 flex items-center gap-2">
+                                <i class="fa-solid fa-file-invoice"></i> 代墊支出明細填寫
+                            </h3>
+                            <span class="text-xs bg-teal-50 text-teal-700 px-2.5 py-0.5 rounded-full font-medium">對應工作表下半部</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- 目的 (分類) -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-sm font-medium text-gray-800">
+                                        目的 / 費用分類 <span class="text-red-600">*</span>
+                                    </label>
+                                    <button type="button" onclick="manualAddTag('advancePurpose', 'advancePurpose')" class="text-[11px] text-teal-700 hover:underline flex items-center gap-0.5 font-medium">
+                                        <i class="fa-solid fa-plus"></i> 加入快選
+                                    </button>
+                                </div>
+                                <input type="text" id="advancePurpose" value="停車費" list="advancePurposeList" oninput="handleAdvancePurposeChange()" placeholder="選擇或輸入費用分類..." class="w-full px-3 py-2 text-sm gform-input">
+                                <datalist id="advancePurposeList"></datalist>
+                                <div id="advancePurposeTags" class="flex flex-wrap gap-1.5 mt-2 items-center"></div>
+                            </div>
+
+                            <!-- 日期 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-800 mb-1.5">
+                                    日期 (Date) <span class="text-red-600">*</span>
+                                </label>
+                                <input type="date" id="advanceDate" class="w-full px-3 py-2 text-sm gform-input">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- 廠商 (可搜尋/可輸入下拉選單) -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-sm font-medium text-gray-800">
+                                        廠商名稱 <span class="text-red-600">*</span>
+                                    </label>
+                                    <button type="button" onclick="manualAddTag('advanceVendor', 'advanceVendor')" class="text-[11px] text-teal-700 hover:underline flex items-center gap-0.5 font-medium">
+                                        <i class="fa-solid fa-plus"></i> 加入快選
+                                    </button>
+                                </div>
+                                <div class="relative">
+                                    <input type="text" id="advanceVendor" list="vendorDatalist" placeholder="輸入關鍵字搜尋或直接輸入廠商..." class="w-full px-3 py-2 text-sm gform-input pr-8">
+                                    <datalist id="vendorDatalist">
+                                        <!-- 由 JS 動態填入完整 A52:C102 廠商清單 + 自訂廠商 -->
+                                    </datalist>
+                                    <button type="button" onclick="document.getElementById('advanceVendor').value=''" title="清除" class="absolute right-2 top-2 text-gray-400 hover:text-gray-600 text-xs">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                                <div id="advanceVendorTags" class="flex flex-wrap gap-1.5 mt-2 items-center"></div>
+                                <p class="text-[11px] text-gray-500 mt-1">支援 53 家內建廠商搜尋，新輸入的廠商送出後將自動加入上方快選標籤</p>
+                            </div>
+
+                            <!-- 發票號碼 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-800 mb-1.5">
+                                    發票號碼 <span class="text-gray-400 text-xs font-normal">(選填)</span>
+                                </label>
+                                <input type="text" id="advanceInvoice" placeholder="格式如：EL-78007020" class="w-full px-3 py-2 text-sm gform-input uppercase">
+                            </div>
+                        </div>
+
+                        <!-- 物品品名 (可搜尋/可輸入下拉選單) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-sm font-medium text-gray-800">
+                                    物品品名 / 摘要 <span class="text-red-600">*</span>
+                                </label>
+                                <button type="button" onclick="manualAddTag('advanceItem', 'advanceItem')" class="text-[11px] text-teal-700 hover:underline flex items-center gap-0.5 font-medium">
+                                    <i class="fa-solid fa-plus"></i> 加入快選
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <input type="text" id="advanceItem" list="itemDatalist" placeholder="選擇常用項目或自行輸入品名（新輸入將自動加入快選）..." class="w-full px-3 py-2 text-sm gform-input pr-8">
+                                <datalist id="itemDatalist">
+                                    <!-- 由 JS 動態填入常用項目 -->
+                                </datalist>
+                                <button type="button" onclick="document.getElementById('advanceItem').value=''" title="清除" class="absolute right-2 top-2 text-gray-400 hover:text-gray-600 text-xs">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                            <div id="advanceItemTags" class="flex flex-wrap gap-1.5 mt-2 items-center"></div>
+                        </div>
+
+                        <!-- 單價、數量、合計 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-800 mb-1">
+                                    單價 (元) <span class="text-red-600">*</span>
+                                </label>
+                                <input type="number" id="advancePrice" min="0" step="1" oninput="calculateAdvanceTotal()" placeholder="0" class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded focus:outline-none focus:border-teal-600">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-800 mb-1">
+                                    數量 <span class="text-red-600">*</span>
+                                </label>
+                                <input type="number" id="advanceQty" min="1" step="1" value="1" oninput="calculateAdvanceTotal()" class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded focus:outline-none focus:border-teal-600">
+                            </div>
+
+                            <div class="flex flex-col justify-center bg-white p-3 rounded border border-teal-200">
+                                <span class="text-xs text-gray-500">本筆合計 (單價×數量)</span>
+                                <div class="text-xl font-bold text-teal-700 mt-0.5">
+                                    NT$ <span id="advanceTotalPreview">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 表單送出按鈕列 -->
+                <div class="flex items-center justify-between pt-2">
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="submitBtn" onclick="submitExpenseEntry()" class="px-6 py-2.5 bg-[#673ab7] hover:bg-[#5e35b1] text-white font-medium text-sm rounded-md shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-plus-circle"></i>
+                            <span id="submitBtnText">新增至請款明細</span>
+                        </button>
+                        <button type="button" id="cancelEditBtn" onclick="cancelEdit()" style="display: none;" class="px-4 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium text-sm rounded-md transition">
+                            取消編輯
+                        </button>
+                    </div>
+                    <button type="button" onclick="resetCurrentForm()" class="text-sm font-medium text-[#673ab7] hover:underline px-3 py-2">
+                        清除此頁表單
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- 右側：即時統計彙總與匯出面板 (佔 5 欄) -->
+            <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
+                
+                <!-- 總請款金額與分類統計卡片 -->
+                <div class="gform-card overflow-hidden">
+                    <div class="bg-gray-800 text-white px-5 py-4 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-gray-300 uppercase tracking-wider">總請款金額 (Total)</div>
+                            <div class="text-2xl sm:text-3xl font-bold mt-0.5 text-amber-400">
+                                NT$ <span id="grandTotalAmount">0</span>
+                            </div>
+                        </div>
+                        <div class="text-right text-xs text-gray-300">
+                            <div id="summaryHeaderInfo">2026年11月 / James</div>
+                            <div class="mt-1 bg-gray-700 px-2 py-0.5 rounded inline-block">
+                                共 <span id="totalRecordCount" class="font-bold text-white">0</span> 筆明細
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <!-- 外出費用分類統計 -->
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-bold text-gray-700 border-b border-gray-200 pb-1.5 mb-2">
+                                <span class="flex items-center gap-1.5 text-[#673ab7]">
+                                    <i class="fa-solid fa-car"></i> 外出費用小計
+                                </span>
+                                <span>NT$ <span id="travelSubTotal">0</span></span>
+                            </div>
+                            <div id="travelBreakdownList" class="space-y-1 text-xs text-gray-600">
+                                <div class="text-gray-400 italic">尚無外出費用資料</div>
+                            </div>
+                        </div>
+
+                        <!-- 代墊支出分類統計 -->
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-bold text-gray-700 border-b border-gray-200 pb-1.5 mb-2">
+                                <span class="flex items-center gap-1.5 text-teal-700">
+                                    <i class="fa-solid fa-receipt"></i> 代墊支出小計
+                                </span>
+                                <span>NT$ <span id="advanceSubTotal">0</span></span>
+                            </div>
+                            <div id="advanceBreakdownList" class="space-y-1 text-xs text-gray-600">
+                                <div class="text-gray-400 italic">尚無代墊支出資料</div>
+                            </div>
+                        </div>
+
+                        <!-- 匯出與複製工具按鈕組 -->
+                        <div class="pt-3 border-t border-gray-200 space-y-2">
+                            <button onclick="exportToCSV()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-md shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>匯出 CSV 檔 (可用 Excel 開啟)</span>
+                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="copyTableForExcel('travel')" class="py-2 px-3 bg-purple-50 hover:bg-purple-100 text-[#673ab7] border border-purple-200 text-xs font-medium rounded-md transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-regular fa-copy"></i>
+                                    <span>複製外出明細</span>
+                                </button>
+                                <button onclick="copyTableForExcel('advance')" class="py-2 px-3 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-medium rounded-md transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-regular fa-copy"></i>
+                                    <span>複製代墊明細</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 下方：請款明細檢視區 (對應原 Excel 上下兩張表) -->
+        <div class="mt-8 space-y-6">
+            
+            <!-- 表格一：外出費用明細表 -->
+            <div class="gform-card overflow-hidden">
+                <div class="px-6 py-4 bg-purple-50 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-[#673ab7] rounded-sm"></span>
+                        <h3 class="text-base font-bold text-gray-900">一、外出費用明細表</h3>
+                        <span class="text-xs bg-white text-[#673ab7] border border-purple-200 px-2 py-0.5 rounded-full font-medium" id="travelCountBadge">0 筆</span>
+                    </div>
+                    <div class="text-xs text-gray-500">
+                        總里程：<span id="totalMileageBadge" class="font-bold text-gray-800">0</span> km ｜ 小計：<span id="travelTableSum" class="font-bold text-[#673ab7]">NT$ 0</span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase">
+                                <th class="py-3 px-4 w-14 text-center">編號</th>
+                                <th class="py-3 px-3">目的</th>
+                                <th class="py-3 px-3">日期</th>
+                                <th class="py-3 px-3">交通工具</th>
+                                <th class="py-3 px-3">地點 / 起訖站</th>
+                                <th class="py-3 px-3 text-right">里程數(km)</th>
+                                <th class="py-3 px-3 text-right">補助費率</th>
+                                <th class="py-3 px-3 text-right">費用</th>
+                                <th class="py-3 px-3 text-right">合計</th>
+                                <th class="py-3 px-4 text-center w-24">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="travelTableBody" class="divide-y divide-gray-100 text-sm">
+                            <tr>
+                                <td colspan="10" class="py-8 text-center text-gray-400 text-sm">
+                                    目前尚無外出費用紀錄，請由上方表單新增或點擊右上角「載入範例資料」。
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 表格二：代墊支出明細表 -->
+            <div class="gform-card overflow-hidden">
+                <div class="px-6 py-4 bg-teal-50 border-b border-teal-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-teal-600 rounded-sm"></span>
+                        <h3 class="text-base font-bold text-gray-900">二、代墊支出明細表</h3>
+                        <span class="text-xs bg-white text-teal-700 border border-teal-200 px-2 py-0.5 rounded-full font-medium" id="advanceCountBadge">0 筆</span>
+                    </div>
+                    <div class="text-xs text-gray-500">
+                        小計：<span id="advanceTableSum" class="font-bold text-teal-700">NT$ 0</span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase">
+                                <th class="py-3 px-4 w-14 text-center">編號</th>
+                                <th class="py-3 px-3">目的</th>
+                                <th class="py-3 px-3">日期</th>
+                                <th class="py-3 px-3">廠商</th>
+                                <th class="py-3 px-3">發票號碼</th>
+                                <th class="py-3 px-3">物品品名</th>
+                                <th class="py-3 px-3 text-right">單價</th>
+                                <th class="py-3 px-3 text-center">數量</th>
+                                <th class="py-3 px-3 text-right">合計</th>
+                                <th class="py-3 px-4 text-center w-24">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="advanceTableBody" class="divide-y divide-gray-100 text-sm">
+                            <tr>
+                                <td colspan="10" class="py-8 text-center text-gray-400 text-sm">
+                                    目前尚無代墊支出紀錄，請由上方表單切換至「代墊支出」新增。
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 隱藏的複製專用 Textarea -->
+    <textarea id="clipboardHelper" class="sr-only" aria-hidden="true"></textarea>
+
+    <!-- 底部提示 Toast 容器 -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <script>
+        // ==========================================
+        // 1. 資料庫與工作表完整清單定義
+        // ==========================================
+        
+        // 完整收錄工作表 A52:C102 廠商清單 (供 datalist 搜尋)
+        const VENDOR_LIST = [
+            "FamilyMart", "7-ELEVEN", "全家", "新竹縣路邊停車", "台中市公有停車場",
+            "桃園市路邊停車", "台北市路邊停車", "台北市停車", "新北市停車", "彰化縣停車",
+            "叭叭房", "鼎豐國際開發", "城市車旅", "正好停", "嘟嘟房", "Times Parking",
+            "車停國際", "俥停停車", "普客二四停車場", "紘緯大安停車場", "大墩十一場",
+            "隆富停車場", "歐特儀公司", "停車易", "宏美投資領航停車場", "五都高鐵新竹二",
+            "日月亭公司", "台灣聯通", "遠通電收", "中油", "旭電馳科研", "EVOASIS",
+            "華城電能", "裕電俥電", "源點科技", "星舟快充", "凱銳能源", "達拉電能",
+            "特爾電力", "舞動陽光", "庫網金融", "三豐材料", "車麗屋汽車百貨", "百年電子",
+            "禾穎電子", "和雲行動桃園", "台北市政府", "區塊證科技", "國都汽車", "右笙公司",
+            "飛象資訊", "振宇五金", "特力屋"
+        ];
+
+        // 預設快選標籤清單 (對應原工作表常用選項)
+        const DEFAULT_QUICK_TAGS = {
+            travelPurpose: ["外出", "出差", "拜訪客戶", "案場勘查"],
+            travelTransport: ["汽車", "高鐵", "捷運", "機場捷運", "台鐵", "客運", "計程車", "國內飛機", "汽車ETC"],
+            travelLocation: ["新竹-台北", "板橋-新竹", "永寧-板橋", "新竹-板橋", "板橋-永寧", "新竹-嘉義", "台北", "新竹", "台中"],
+            advancePurpose: ["停車費", "充電費", "ETC儲值", "洗車費", "車保養維修", "代墊支出"],
+            advanceVendor: ["嘟嘟房", "中油", "EVOASIS", "遠通電收", "台灣聯通", "7-ELEVEN", "FamilyMart", "特力屋"],
+            advanceItem: [
+                "RED-1190停車費",
+                "RED-1190充電費",
+                "RED-1190 ETC儲值費",
+                "RED-1190洗車費",
+                "工班飲料",
+                "工班餐費",
+                "士林3P100A BH開關",
+                "水電材料：管接頭，矽膠",
+                "軌道式斷路器",
+                "電料五金-無熔絲開關",
+                "士林 2P50A NFB (YAMAHA)"
+            ]
+        };
+
+        const CUSTOM_TAGS_STORAGE_KEY = 'seg_expense_custom_quick_tags_v1';
+
+        // 讀取使用者自訂新增的快選標籤
+        let customTags = {
+            travelPurpose: [],
+            travelTransport: [],
+            travelLocation: [],
+            advancePurpose: [],
+            advanceVendor: [],
+            advanceItem: []
+        };
+
+        function loadCustomTagsFromStorage() {
+            try {
+                const raw = localStorage.getItem(CUSTOM_TAGS_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    Object.keys(customTags).forEach(key => {
+                        if (Array.isArray(parsed[key])) {
+                            customTags[key] = parsed[key];
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn('無法讀取自訂標籤紀錄:', e);
+            }
+        }
+
+        function saveCustomTagsToStorage() {
+            try {
+                localStorage.setItem(CUSTOM_TAGS_STORAGE_KEY, JSON.stringify(customTags));
+            } catch (e) {
+                console.warn('無法儲存自訂標籤紀錄:', e);
+            }
+        }
+
+        // 應用程式狀態
+        let travelRecords = [];
+        let advanceRecords = [];
+        let currentFormType = 'travel'; // 'travel' or 'advance'
+        let editingState = null; // { type: 'travel'|'advance', id: number }
+
+        // ==========================================
+        // 2. 初始化與快選標籤管理
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCustomTagsFromStorage();
+            refreshAllDatalists();
+            renderAllQuickTags();
+
+            // 設定預設日期為 2026-11-19 (配合檔名 261119) 或當日
+            const defaultDate = '2026-11-19';
+            document.getElementById('travelDate').value = defaultDate;
+            document.getElementById('advanceDate').value = defaultDate;
+
+            // 監聽月份與申請人變更，更新右側抬頭
+            document.getElementById('claimMonth').addEventListener('change', updateHeaderSummary);
+            document.getElementById('applicantName').addEventListener('input', updateHeaderSummary);
+
+            handleTransportChange();
+            renderAll();
+        });
+
+        // 同步更新所有 <datalist> 下拉選項 (內建 + 自訂)
+        function refreshAllDatalists() {
+            populateDatalist('travelPurposeList', [...DEFAULT_QUICK_TAGS.travelPurpose, ...customTags.travelPurpose]);
+            populateDatalist('transportDatalist', [...DEFAULT_QUICK_TAGS.travelTransport, ...customTags.travelTransport]);
+            populateDatalist('advancePurposeList', [...DEFAULT_QUICK_TAGS.advancePurpose, ...customTags.advancePurpose]);
+            
+            // 廠商 datalist 包含 53 家內建廠商 + 自訂廠商
+            const allVendors = Array.from(new Set([...customTags.advanceVendor, ...VENDOR_LIST]));
+            populateDatalist('vendorDatalist', allVendors);
+
+            // 物品品名 datalist 包含 11 項內建 + 自訂品項
+            const allItems = Array.from(new Set([...DEFAULT_QUICK_TAGS.advanceItem, ...customTags.advanceItem]));
+            populateDatalist('itemDatalist', allItems);
+        }
+
+        function populateDatalist(elementId, items) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.innerHTML = '';
+            items.forEach(val => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                el.appendChild(opt);
+            });
+        }
+
+        // 渲染所有欄位的快選標籤列
+        function renderAllQuickTags() {
+            renderTagGroup('travelPurpose', 'travelPurposeTags', 'travelPurpose', 'purple', '常用目的：');
+            renderTagGroup('travelTransport', 'travelTransportTags', 'travelTransport', 'purple', '常用交通：');
+            renderTagGroup('travelLocation', 'travelLocationTags', 'travelLocation', 'purple', '常用路線：');
+            renderTagGroup('advancePurpose', 'advancePurposeTags', 'advancePurpose', 'teal', '常用分類：');
+            renderTagGroup('advanceVendor', 'advanceVendorTags', 'advanceVendor', 'teal', '常用廠商：');
+            renderTagGroup('advanceItem', 'advanceItemTags', 'advanceItem', 'teal', '常用快選：');
+        }
+
+        function renderTagGroup(categoryKey, containerId, targetInputId, theme, prefixLabel) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const defaults = DEFAULT_QUICK_TAGS[categoryKey] || [];
+            const customs = customTags[categoryKey] || [];
+
+            let html = `<span class="text-xs text-gray-500 mr-0.5">${prefixLabel}</span>`;
+
+            // 預設標籤
+            defaults.forEach(tag => {
+                const hoverClass = theme === 'purple'
+                    ? 'bg-gray-100 hover:bg-purple-100 hover:text-[#673ab7] text-gray-700'
+                    : 'bg-gray-100 hover:bg-teal-100 hover:text-teal-800 text-gray-700';
+                html += `
+                    <button type="button" onclick="applyQuickTag('${categoryKey}', '${targetInputId}', ${JSON.stringify(tag).replace(/"/g, '&quot;')})"
+                        class="px-2 py-0.5 text-xs ${hoverClass} rounded transition">
+                        ${escapeHtml(tag)}
+                    </button>`;
+            });
+
+            // 使用者自訂新增標籤 (帶專屬外框與刪除按鈕)
+            customs.forEach(tag => {
+                const customClass = theme === 'purple'
+                    ? 'bg-purple-100/90 text-[#673ab7] border border-purple-300 hover:bg-purple-200'
+                    : 'bg-teal-100/90 text-teal-800 border border-teal-300 hover:bg-teal-200';
+                const safeTagAttr = JSON.stringify(tag).replace(/"/g, '&quot;');
+                html += `
+                    <span class="inline-flex items-center rounded text-xs font-medium ${customClass} transition overflow-hidden">
+                        <button type="button" onclick="applyQuickTag('${categoryKey}', '${targetInputId}', ${safeTagAttr})"
+                            class="pl-2 pr-1 py-0.5 flex items-center gap-1" title="點擊帶入此自訂快選">
+                            <i class="fa-solid fa-star text-[9px] opacity-75"></i>
+                            <span>${escapeHtml(tag)}</span>
+                        </button>
+                        <button type="button" onclick="removeCustomTag('${categoryKey}', ${safeTagAttr})"
+                            class="px-1.5 py-0.5 hover:bg-black/10 text-[10px] leading-none" title="從自訂快選移除">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </span>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // 點擊快選標籤帶入對應欄位並觸發連動邏輯
+        function applyQuickTag(categoryKey, targetInputId, value) {
+            const input = document.getElementById(targetInputId);
+            if (!input) return;
+            input.value = value;
+
+            if (categoryKey === 'travelTransport') {
+                handleTransportChange();
+            } else if (categoryKey === 'advancePurpose') {
+                handleAdvancePurposeChange();
+            } else if (categoryKey === 'advanceItem') {
+                // 若點選特定車用項目，自動連動對應目的分類
+                if (value.includes('停車費')) document.getElementById('advancePurpose').value = '停車費';
+                else if (value.includes('充電費')) document.getElementById('advancePurpose').value = '充電費';
+                else if (value.includes('ETC')) document.getElementById('advancePurpose').value = 'ETC儲值';
+                else if (value.includes('洗車費')) document.getElementById('advancePurpose').value = '洗車費';
+            }
+        }
+
+        // 檢查並將新輸入內容加入快選標籤紀錄
+        function registerNewCustomTag(categoryKey, rawValue) {
+            const val = (rawValue || '').trim();
+            if (!val) return false;
+
+            const defaults = DEFAULT_QUICK_TAGS[categoryKey] || [];
+            const customs = customTags[categoryKey] || [];
+
+            // 若為廠商，也檢查是否已在 53 家完整內建廠商清單中 (若不在內建53家且不在快選列，則加入快選)
+            const existsInDefaults = defaults.some(item => item.toLowerCase() === val.toLowerCase());
+            const existsInCustoms = customs.some(item => item.toLowerCase() === val.toLowerCase());
+
+            if (!existsInDefaults && !existsInCustoms) {
+                customTags[categoryKey].push(val);
+                saveCustomTagsToStorage();
+                refreshAllDatalists();
+                renderAllQuickTags();
+                return true;
+            }
+            return false;
+        }
+
+        // 手動點擊欄位右上角「+ 加入快選」按鈕
+        function manualAddTag(categoryKey, inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const val = input.value.trim();
+            if (!val) {
+                showToast('請先在欄位中輸入文字再加入快選！', 'warning');
+                input.focus();
+                return;
+            }
+            const added = registerNewCustomTag(categoryKey, val);
+            if (added) {
+                showToast(`已將「${val}」加入快選標籤！`, 'success');
+            } else {
+                showToast(`「${val}」已經在快選清單中囉！`, 'info');
+            }
+        }
+
+        // 移除單一自訂標籤
+        function removeCustomTag(categoryKey, value) {
+            customTags[categoryKey] = (customTags[categoryKey] || []).filter(item => item !== value);
+            saveCustomTagsToStorage();
+            refreshAllDatalists();
+            renderAllQuickTags();
+            showToast(`已移除自訂快選「${value}」`, 'info');
+        }
+
+        // 重設所有自訂標籤
+        function resetCustomTags() {
+            const totalCustom = Object.values(customTags).reduce((acc, arr) => acc + arr.length, 0);
+            if (totalCustom === 0) {
+                showToast('目前沒有任何自訂快選標籤', 'info');
+                return;
+            }
+            Object.keys(customTags).forEach(k => customTags[k] = []);
+            saveCustomTagsToStorage();
+            refreshAllDatalists();
+            renderAllQuickTags();
+            showToast('已清除所有自訂快選標籤，還原為系統預設值', 'success');
+        }
+
+        // ==========================================
+        // 3. 表單互動與計算邏輯
+        // ==========================================
+
+        function updateHeaderSummary() {
+            const monthVal = document.getElementById('claimMonth').value || '2026-11';
+            const [y, m] = monthVal.split('-');
+            const applicant = document.getElementById('applicantName').value.trim() || '未填寫';
+            document.getElementById('summaryHeaderInfo').textContent = `${y}年${parseInt(m, 10)}月 / ${applicant}`;
+        }
+
+        // 切換「外出費用」與「代墊支出」
+        function switchFormType(type) {
+            if (editingState && editingState.type !== type) {
+                showToast('請先完成或取消目前的編輯項目', 'warning');
+                // 還原 radio 選取狀態
+                document.querySelector(`input[name="expenseType"][value="${editingState.type}"]`).checked = true;
+                return;
+            }
+
+            currentFormType = type;
+            const travelSec = document.getElementById('travelSection');
+            const advanceSec = document.getElementById('advanceSection');
+            const labelTravel = document.getElementById('typeLabelTravel');
+            const labelAdvance = document.getElementById('typeLabelAdvance');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (type === 'travel') {
+                travelSec.classList.remove('hidden');
+                advanceSec.classList.add('hidden');
+                
+                labelTravel.className = 'cursor-pointer border-2 border-[#673ab7] bg-purple-50/60 rounded-lg p-3.5 flex items-start space-x-3 transition';
+                labelAdvance.className = 'cursor-pointer border border-gray-300 hover:bg-gray-50 rounded-lg p-3.5 flex items-start space-x-3 transition';
+                
+                if (!editingState) {
+                    submitBtn.className = 'px-6 py-2.5 bg-[#673ab7] hover:bg-[#5e35b1] text-white font-medium text-sm rounded-md shadow-sm transition flex items-center gap-2';
+                }
+            } else {
+                travelSec.classList.add('hidden');
+                advanceSec.classList.remove('hidden');
+
+                labelAdvance.className = 'cursor-pointer border-2 border-teal-600 bg-teal-50/60 rounded-lg p-3.5 flex items-start space-x-3 transition';
+                labelTravel.className = 'cursor-pointer border border-gray-300 hover:bg-gray-50 rounded-lg p-3.5 flex items-start space-x-3 transition';
+
+                if (!editingState) {
+                    submitBtn.className = 'px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-medium text-sm rounded-md shadow-sm transition flex items-center gap-2';
+                }
+            }
+        }
+
+        // 外出費用：交通工具改變時的處理
+        function handleTransportChange() {
+            const transport = document.getElementById('travelTransport').value.trim();
+            const carRateSection = document.getElementById('carRateSection');
+            const mileageInput = document.getElementById('travelMileage');
+            const rateInput = document.getElementById('travelRatePerKm');
+            const feeInput = document.getElementById('travelFee');
+            const feeHint = document.getElementById('feeHint');
+            const formulaBadge = document.getElementById('liveFormulaBadge');
+
+            if (transport === '汽車') {
+                carRateSection.classList.remove('hidden');
+                mileageInput.disabled = false;
+                rateInput.disabled = false;
+                if (!rateInput.value) rateInput.value = '7';
+                feeInput.readOnly = true;
+                feeInput.classList.add('bg-gray-100', 'text-gray-700', 'cursor-not-allowed');
+                feeInput.classList.remove('bg-white');
+                formulaBadge.classList.remove('hidden');
+                calculateTravelAmount();
+            } else {
+                carRateSection.classList.add('hidden');
+                mileageInput.value = '';
+                mileageInput.disabled = true;
+                rateInput.disabled = true;
+                feeInput.readOnly = false;
+                feeInput.classList.remove('bg-gray-100', 'text-gray-700', 'cursor-not-allowed');
+                feeInput.classList.add('bg-white');
+                feeHint.innerHTML = '請直接輸入車資 / 票價金額';
+                feeHint.className = 'text-[11px] text-gray-500 mt-1';
+                formulaBadge.classList.add('hidden');
+                updateTravelTotalDisplay();
+            }
+        }
+
+        // 快速設定每公里補助費用
+        function setRatePerKm(rate) {
+            document.getElementById('travelRatePerKm').value = rate;
+            calculateTravelAmount();
+        }
+
+        // 計算汽車里程費用 (km * 每公里補助費用)
+        function calculateTravelAmount() {
+            const transport = document.getElementById('travelTransport').value.trim();
+            if (transport === '汽車') {
+                const km = parseFloat(document.getElementById('travelMileage').value) || 0;
+                const rate = parseFloat(document.getElementById('travelRatePerKm').value) || 0;
+                const fee = Math.round(km * rate);
+                document.getElementById('travelFee').value = fee > 0 ? fee : '';
+                
+                const formulaText = `${km} km × ${rate} 元/km`;
+                document.getElementById('liveFormulaBadge').textContent = formulaText;
+                document.getElementById('feeHint').innerHTML = `<i class="fa-solid fa-calculator"></i> ${formulaText} = NT$ ${fee.toLocaleString()}`;
+                document.getElementById('feeHint').className = 'text-[11px] text-[#673ab7] mt-1 font-medium';
+            }
+            updateTravelTotalDisplay();
+        }
+
+        function updateTravelTotalDisplay() {
+            const fee = parseFloat(document.getElementById('travelFee').value) || 0;
+            document.getElementById('travelTotalPreview').textContent = fee.toLocaleString();
+        }
+
+        // 根據選擇的分類自動提示常用前綴
+        function handleAdvancePurposeChange() {
+            const purpose = document.getElementById('advancePurpose').value.trim();
+            const itemInput = document.getElementById('advanceItem');
+            if (!itemInput.value) {
+                if (purpose === '停車費') itemInput.placeholder = '例如：RED-1190停車費';
+                else if (purpose === '充電費') itemInput.placeholder = '例如：RED-1190充電費';
+                else if (purpose === 'ETC儲值') itemInput.placeholder = '例如：RED-1190 ETC儲值費';
+                else if (purpose === '洗車費') itemInput.placeholder = '例如：RED-1190洗車費';
+                else itemInput.placeholder = '選擇常用項目或自行輸入品名...';
+            }
+        }
+
+        // 計算代墊支出合計 (單價 * 數量)
+        function calculateAdvanceTotal() {
+            const price = parseFloat(document.getElementById('advancePrice').value) || 0;
+            const qty = parseFloat(document.getElementById('advanceQty').value) || 0;
+            const total = Math.round(price * qty);
+            document.getElementById('advanceTotalPreview').textContent = total.toLocaleString();
+        }
+
+        // ==========================================
+        // 4. 新增、編輯與刪除明細
+        // ==========================================
+
+        function submitExpenseEntry() {
+            if (currentFormType === 'travel') {
+                const purpose = document.getElementById('travelPurpose').value.trim();
+                const date = document.getElementById('travelDate').value;
+                const transport = document.getElementById('travelTransport').value.trim();
+                const location = document.getElementById('travelLocation').value.trim();
+                const mileageRaw = document.getElementById('travelMileage').value;
+                const rateRaw = document.getElementById('travelRatePerKm').value;
+                const mileage = transport === '汽車' ? (parseFloat(mileageRaw) || 0) : null;
+                const ratePerKm = transport === '汽車' ? (parseFloat(rateRaw) || 0) : null;
+                const fee = parseFloat(document.getElementById('travelFee').value);
+
+                // 驗證
+                if (!purpose || !date || !transport || !location) {
+                    showToast('請填寫完整的外出目的、日期、交通工具與地點！', 'error');
+                    return;
+                }
+                if (transport === '汽車') {
+                    if (!mileage || mileage <= 0) {
+                        showToast('選擇「汽車」時請輸入大於 0 的里程數！', 'error');
+                        return;
+                    }
+                    if (!ratePerKm || ratePerKm <= 0) {
+                        showToast('請輸入大於 0 的每公里補助費用！', 'error');
+                        return;
+                    }
+                }
+                if (isNaN(fee) || fee <= 0) {
+                    showToast('請輸入有效的費用金額！', 'error');
+                    return;
+                }
+
+                // 自動偵測並將新輸入項目加入快選標籤
+                const newlySavedTags = [];
+                if (registerNewCustomTag('travelPurpose', purpose)) newlySavedTags.push(purpose);
+                if (registerNewCustomTag('travelTransport', transport)) newlySavedTags.push(transport);
+                if (registerNewCustomTag('travelLocation', location)) newlySavedTags.push(location);
+
+                const entry = {
+                    id: editingState ? editingState.id : Date.now(),
+                    purpose,
+                    date,
+                    transport,
+                    location,
+                    mileage,
+                    ratePerKm,
+                    fee,
+                    total: fee
+                };
+
+                const tagToastSuffix = newlySavedTags.length > 0
+                    ? `，並將「${newlySavedTags.join('、')}」加入快選標籤`
+                    : '';
+
+                if (editingState) {
+                    const idx = travelRecords.findIndex(r => r.id === editingState.id);
+                    if (idx !== -1) travelRecords[idx] = entry;
+                    showToast(`已更新外出費用明細${tagToastSuffix}`, 'success');
+                    cancelEdit();
+                } else {
+                    travelRecords.push(entry);
+                    showToast(`已新增至外出費用明細表${tagToastSuffix}`, 'success');
+                    resetCurrentForm(true);
+                }
+
+            } else {
+                // 代墊支出
+                const purpose = document.getElementById('advancePurpose').value.trim();
+                const date = document.getElementById('advanceDate').value;
+                const vendor = document.getElementById('advanceVendor').value.trim();
+                const invoice = document.getElementById('advanceInvoice').value.trim().toUpperCase();
+                const item = document.getElementById('advanceItem').value.trim();
+                const price = parseFloat(document.getElementById('advancePrice').value);
+                const qty = parseInt(document.getElementById('advanceQty').value, 10) || 1;
+
+                // 驗證
+                if (!purpose || !date || !vendor || !item) {
+                    showToast('請填寫完整的目的、日期、廠商與物品品名！', 'error');
+                    return;
+                }
+                if (isNaN(price) || price <= 0 || qty <= 0) {
+                    showToast('請輸入有效的單價與數量！', 'error');
+                    return;
+                }
+
+                // 自動偵測並將新輸入項目加入快選標籤
+                const newlySavedTags = [];
+                if (registerNewCustomTag('advancePurpose', purpose)) newlySavedTags.push(purpose);
+                if (registerNewCustomTag('advanceVendor', vendor)) newlySavedTags.push(vendor);
+                if (registerNewCustomTag('advanceItem', item)) newlySavedTags.push(item);
+
+                const total = Math.round(price * qty);
+                const entry = {
+                    id: editingState ? editingState.id : Date.now(),
+                    purpose,
+                    date,
+                    vendor,
+                    invoice,
+                    item,
+                    price,
+                    qty,
+                    total
+                };
+
+                const tagToastSuffix = newlySavedTags.length > 0
+                    ? `，並將「${newlySavedTags.join('、')}」加入快選標籤`
+                    : '';
+
+                if (editingState) {
+                    const idx = advanceRecords.findIndex(r => r.id === editingState.id);
+                    if (idx !== -1) advanceRecords[idx] = entry;
+                    showToast(`已更新代墊支出明細${tagToastSuffix}`, 'success');
+                    cancelEdit();
+                } else {
+                    advanceRecords.push(entry);
+                    showToast(`已新增至代墊支出明細表${tagToastSuffix}`, 'success');
+                    resetCurrentForm(true);
+                }
+            }
+
+            renderAll();
+        }
+
+        // 編輯單筆資料
+        function editRecord(type, id) {
+            editingState = { type, id };
+            switchFormType(type);
+            document.querySelector(`input[name="expenseType"][value="${type}"]`).checked = true;
+
+            document.getElementById('editModeBadge').style.display = 'inline-block';
+            document.getElementById('submitBtnText').textContent = '儲存修改';
+            document.getElementById('submitBtn').className = 'px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-medium text-sm rounded-md shadow-sm transition flex items-center gap-2';
+            document.getElementById('cancelEditBtn').style.display = 'inline-block';
+
+            if (type === 'travel') {
+                const item = travelRecords.find(r => r.id === id);
+                if (!item) return;
+                document.getElementById('travelPurpose').value = item.purpose;
+                document.getElementById('travelDate').value = item.date;
+                document.getElementById('travelTransport').value = item.transport;
+                if (item.ratePerKm !== null && item.ratePerKm !== undefined) {
+                    document.getElementById('travelRatePerKm').value = item.ratePerKm;
+                } else {
+                    document.getElementById('travelRatePerKm').value = '7';
+                }
+                handleTransportChange();
+                document.getElementById('travelLocation').value = item.location;
+                if (item.mileage !== null) document.getElementById('travelMileage').value = item.mileage;
+                if (item.transport === '汽車') {
+                    calculateTravelAmount();
+                } else {
+                    document.getElementById('travelFee').value = item.fee;
+                    updateTravelTotalDisplay();
+                }
+            } else {
+                const item = advanceRecords.find(r => r.id === id);
+                if (!item) return;
+                document.getElementById('advancePurpose').value = item.purpose;
+                document.getElementById('advanceDate').value = item.date;
+                document.getElementById('advanceVendor').value = item.vendor;
+                document.getElementById('advanceInvoice').value = item.invoice;
+                document.getElementById('advanceItem').value = item.item;
+                document.getElementById('advancePrice').value = item.price;
+                document.getElementById('advanceQty').value = item.qty;
+                calculateAdvanceTotal();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 取消編輯
+        function cancelEdit() {
+            editingState = null;
+            document.getElementById('editModeBadge').style.display = 'none';
+            document.getElementById('submitBtnText').textContent = '新增至請款明細';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+            switchFormType(currentFormType);
+            resetCurrentForm(true);
+        }
+
+        // 刪除單筆資料
+        function deleteRecord(type, id) {
+            if (editingState && editingState.id === id) {
+                cancelEdit();
+            }
+            if (type === 'travel') {
+                travelRecords = travelRecords.filter(r => r.id !== id);
+            } else {
+                advanceRecords = advanceRecords.filter(r => r.id !== id);
+            }
+            showToast('已刪除該筆明細', 'info');
+            renderAll();
+        }
+
+        // 重設目前表單欄位 (keepDate 為 true 時保留日期方便連續輸入)
+        function resetCurrentForm(keepDate = false) {
+            if (currentFormType === 'travel') {
+                document.getElementById('travelPurpose').value = '外出';
+                if (!keepDate) document.getElementById('travelDate').value = '2026-11-19';
+                document.getElementById('travelLocation').value = '';
+                document.getElementById('travelMileage').value = '';
+                document.getElementById('travelFee').value = '';
+                if (document.getElementById('travelTransport').value === '汽車') {
+                    calculateTravelAmount();
+                } else {
+                    updateTravelTotalDisplay();
+                }
+            } else {
+                if (!keepDate) document.getElementById('advanceDate').value = '2026-11-19';
+                document.getElementById('advanceVendor').value = '';
+                document.getElementById('advanceInvoice').value = '';
+                document.getElementById('advanceItem').value = '';
+                document.getElementById('advancePrice').value = '';
+                document.getElementById('advanceQty').value = '1';
+                calculateAdvanceTotal();
+            }
+        }
+
+        // 清空所有明細
+        function clearAllData() {
+            if (travelRecords.length === 0 && advanceRecords.length === 0) {
+                showToast('目前已經沒有任何明細資料', 'info');
+                return;
+            }
+            travelRecords = [];
+            advanceRecords = [];
+            if (editingState) cancelEdit();
+            renderAll();
+            showToast('已清空所有請款明細', 'info');
+        }
+
+        // ==========================================
+        // 5. 畫面渲染與統計彙總
+        // ==========================================
+
+        function renderAll() {
+            renderTravelTable();
+            renderAdvanceTable();
+            renderSummaryPanel();
+        }
+
+        function renderTravelTable() {
+            const tbody = document.getElementById('travelTableBody');
+            const countBadge = document.getElementById('travelCountBadge');
+            const mileageBadge = document.getElementById('totalMileageBadge');
+            const sumBadge = document.getElementById('travelTableSum');
+
+            countBadge.textContent = `${travelRecords.length} 筆`;
+
+            if (travelRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="py-8 text-center text-gray-400 text-sm">
+                            目前尚無外出費用紀錄，請由上方表單新增或點擊右上角「載入範例資料」。
+                        </td>
+                    </tr>`;
+                mileageBadge.textContent = '0';
+                sumBadge.textContent = 'NT$ 0';
+                return;
+            }
+
+            let totalKm = 0;
+            let totalSum = 0;
+
+            tbody.innerHTML = travelRecords.map((row, index) => {
+                if (row.mileage) totalKm += row.mileage;
+                totalSum += row.total;
+                const displayDate = row.date.replace(/-/g, '/');
+                const rateDisplay = (row.transport === '汽車' && row.ratePerKm) ? `${row.ratePerKm} 元/km` : '-';
+
+                return `
+                    <tr class="hover:bg-purple-50/40 transition">
+                        <td class="py-3 px-4 text-center font-medium text-gray-500">${index + 1}</td>
+                        <td class="py-3 px-3 text-gray-800">${escapeHtml(row.purpose)}</td>
+                        <td class="py-3 px-3 text-gray-600 whitespace-nowrap">${displayDate}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 text-xs rounded-full font-medium ${row.transport === '汽車' ? 'bg-purple-100 text-[#673ab7]' : 'bg-gray-100 text-gray-700'}">
+                                ${escapeHtml(row.transport)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-gray-800 font-medium">${escapeHtml(row.location)}</td>
+                        <td class="py-3 px-3 text-right text-gray-600">${row.mileage !== null ? row.mileage : '-'}</td>
+                        <td class="py-3 px-3 text-right text-gray-500 text-xs">${rateDisplay}</td>
+                        <td class="py-3 px-3 text-right text-gray-600">${row.fee.toLocaleString()}</td>
+                        <td class="py-3 px-3 text-right font-bold text-gray-900">${row.total.toLocaleString()}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick="editRecord('travel', ${row.id})" title="編輯" class="p-1.5 text-gray-500 hover:text-[#673ab7] transition">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteRecord('travel', ${row.id})" title="刪除" class="p-1.5 text-gray-500 hover:text-red-600 transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            mileageBadge.textContent = Number(totalKm.toFixed(1)).toLocaleString();
+            sumBadge.textContent = `NT$ ${totalSum.toLocaleString()}`;
+        }
+
+        function renderAdvanceTable() {
+            const tbody = document.getElementById('advanceTableBody');
+            const countBadge = document.getElementById('advanceCountBadge');
+            const sumBadge = document.getElementById('advanceTableSum');
+
+            countBadge.textContent = `${advanceRecords.length} 筆`;
+
+            if (advanceRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="py-8 text-center text-gray-400 text-sm">
+                            目前尚無代墊支出紀錄，請由上方表單切換至「代墊支出」新增。
+                        </td>
+                    </tr>`;
+                sumBadge.textContent = 'NT$ 0';
+                return;
+            }
+
+            let totalSum = 0;
+
+            tbody.innerHTML = advanceRecords.map((row, index) => {
+                totalSum += row.total;
+                const displayDate = row.date.replace(/-/g, '/');
+
+                return `
+                    <tr class="hover:bg-teal-50/40 transition">
+                        <td class="py-3 px-4 text-center font-medium text-gray-500">${index + 1}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 text-xs rounded-full font-medium bg-teal-50 text-teal-800 border border-teal-200">
+                                ${escapeHtml(row.purpose)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-gray-600 whitespace-nowrap">${displayDate}</td>
+                        <td class="py-3 px-3 text-gray-800">${escapeHtml(row.vendor)}</td>
+                        <td class="py-3 px-3 text-gray-500 font-mono text-xs">${row.invoice ? escapeHtml(row.invoice) : '-'}</td>
+                        <td class="py-3 px-3 text-gray-800 font-medium">${escapeHtml(row.item)}</td>
+                        <td class="py-3 px-3 text-right text-gray-600">${row.price.toLocaleString()}</td>
+                        <td class="py-3 px-3 text-center text-gray-600">${row.qty}</td>
+                        <td class="py-3 px-3 text-right font-bold text-gray-900">${row.total.toLocaleString()}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick="editRecord('advance', ${row.id})" title="編輯" class="p-1.5 text-gray-500 hover:text-teal-700 transition">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteRecord('advance', ${row.id})" title="刪除" class="p-1.5 text-gray-500 hover:text-red-600 transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            sumBadge.textContent = `NT$ ${totalSum.toLocaleString()}`;
+        }
+
+        function renderSummaryPanel() {
+            // 計算外出費用分類小計
+            const travelByType = {};
+            let travelTotal = 0;
+            let totalKm = 0;
+            let carRatesUsed = new Set();
+
+            travelRecords.forEach(r => {
+                travelTotal += r.total;
+                if (r.transport === '汽車') {
+                    if (r.mileage) totalKm += r.mileage;
+                    if (r.ratePerKm) carRatesUsed.add(r.ratePerKm);
+                }
+                travelByType[r.transport] = (travelByType[r.transport] || 0) + r.total;
+            });
+
+            // 計算代墊支出分類小計
+            const advanceByPurpose = {};
+            let advanceTotal = 0;
+
+            advanceRecords.forEach(r => {
+                advanceTotal += r.total;
+                advanceByPurpose[r.purpose] = (advanceByPurpose[r.purpose] || 0) + r.total;
+            });
+
+            // 更新總金額與筆數
+            const grandTotal = travelTotal + advanceTotal;
+            document.getElementById('grandTotalAmount').textContent = grandTotal.toLocaleString();
+            document.getElementById('totalRecordCount').textContent = travelRecords.length + advanceRecords.length;
+            document.getElementById('travelSubTotal').textContent = travelTotal.toLocaleString();
+            document.getElementById('advanceSubTotal').textContent = advanceTotal.toLocaleString();
+
+            // 渲染外出分類明細
+            const travelBreakdownEl = document.getElementById('travelBreakdownList');
+            const travelKeys = Object.keys(travelByType);
+            if (travelKeys.length === 0) {
+                travelBreakdownEl.innerHTML = '<div class="text-gray-400 italic">尚無外出費用資料</div>';
+            } else {
+                travelBreakdownEl.innerHTML = travelKeys.map(k => {
+                    let detailText = '';
+                    if (k === '汽車' && totalKm > 0) {
+                        const rateArr = Array.from(carRatesUsed);
+                        const rateNote = rateArr.length === 1 ? ` @${rateArr[0]}元/km` : ' (多費率)';
+                        detailText = ` <span class="text-gray-400">(${Number(totalKm.toFixed(1))} km${rateNote})</span>`;
+                    }
+                    return `
+                        <div class="flex justify-between items-center py-0.5">
+                            <span>• ${escapeHtml(k)}${detailText}</span>
+                            <span class="font-medium text-gray-800">NT$ ${travelByType[k].toLocaleString()}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 渲染代墊分類明細
+            const advanceBreakdownEl = document.getElementById('advanceBreakdownList');
+            const advanceKeys = Object.keys(advanceByPurpose);
+            if (advanceKeys.length === 0) {
+                advanceBreakdownEl.innerHTML = '<div class="text-gray-400 italic">尚無代墊支出資料</div>';
+            } else {
+                advanceBreakdownEl.innerHTML = advanceKeys.map(k => `
+                    <div class="flex justify-between items-center py-0.5">
+                        <span>• ${escapeHtml(k)}</span>
+                        <span class="font-medium text-gray-800">NT$ ${advanceByPurpose[k].toLocaleString()}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // ==========================================
+        // 6. 匯出 CSV 與一鍵複製功能
+        // ==========================================
+
+        function exportToCSV() {
+            if (travelRecords.length === 0 && advanceRecords.length === 0) {
+                showToast('請先新增至少一筆資料再進行匯出！', 'error');
+                return;
+            }
+
+            const monthVal = document.getElementById('claimMonth').value || '2026-11';
+            const applicant = document.getElementById('applicantName').value.trim() || 'James';
+            
+            let lines = [];
+            lines.push(`SEG一般請款單 - 外出費用與代墊支出`);
+            lines.push(`申請月份,${monthVal},申請人,${applicant}`);
+            lines.push('');
+
+            // 一、外出費用
+            lines.push('【一、外出費用明細】');
+            lines.push('編號,目的,日期,交通工具,地點/起訖站,里程數(km),費用,合計');
+            let travelSum = 0;
+            travelRecords.forEach((r, idx) => {
+                travelSum += r.total;
+                lines.push([
+                    idx + 1,
+                    csvEscape(r.purpose),
+                    r.date.replace(/-/g, '/'),
+                    csvEscape(r.transport),
+                    csvEscape(r.location),
+                    r.mileage !== null ? r.mileage : '',
+                    r.fee,
+                    r.total
+                ].join(','));
+            });
+            lines.push(`,,,,,,外出費用小計,${travelSum}`);
+            lines.push('');
+
+            // 二、代墊支出
+            lines.push('【二、代墊支出明細】');
+            lines.push('編號,目的,日期,廠商,發票號碼,物品品名,單價,數量,合計');
+            let advanceSum = 0;
+            advanceRecords.forEach((r, idx) => {
+                advanceSum += r.total;
+                lines.push([
+                    idx + 1,
+                    csvEscape(r.purpose),
+                    r.date.replace(/-/g, '/'),
+                    csvEscape(r.vendor),
+                    csvEscape(r.invoice),
+                    csvEscape(r.item),
+                    r.price,
+                    r.qty,
+                    r.total
+                ].join(','));
+            });
+            lines.push(`,,,,,,,代墊支出小計,${advanceSum}`);
+            lines.push('');
+            lines.push(`,,,,,,,總請款金額 (Total),${travelSum + advanceSum}`);
+
+            // 加入 UTF-8 BOM 確保 Excel 開啟中文不亂碼
+            const csvContent = '\uFEFF' + lines.join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `SEG請款單_${applicant}_${monthVal.replace('-', '')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('CSV 檔案已匯出，可直接以 Excel 開啟！', 'success');
+        }
+
+        // 一鍵複製為 Tab 分隔格式，可直接貼入原 Excel 儲存格
+        function copyTableForExcel(type) {
+            let tsvLines = [];
+            if (type === 'travel') {
+                if (travelRecords.length === 0) {
+                    showToast('目前無外出費用明細可複製', 'warning');
+                    return;
+                }
+                travelRecords.forEach((r, idx) => {
+                    tsvLines.push([
+                        idx + 1,
+                        r.purpose,
+                        r.date.replace(/-/g, '/'),
+                        r.transport,
+                        r.location,
+                        r.mileage !== null ? r.mileage : '',
+                        r.fee,
+                        r.total
+                    ].join('\t'));
+                });
+            } else {
+                if (advanceRecords.length === 0) {
+                    showToast('目前無代墊支出明細可複製', 'warning');
+                    return;
+                }
+                advanceRecords.forEach((r, idx) => {
+                    tsvLines.push([
+                        idx + 1,
+                        r.purpose,
+                        r.date.replace(/-/g, '/'),
+                        r.vendor,
+                        r.invoice,
+                        r.item,
+                        r.price,
+                        r.qty,
+                        r.total
+                    ].join('\t'));
+                });
+            }
+
+            const helper = document.getElementById('clipboardHelper');
+            helper.value = tsvLines.join('\n');
+            helper.select();
+            try {
+                document.execCommand('copy');
+                const label = type === 'travel' ? '外出費用明細' : '代墊支出明細';
+                showToast(`已複製 ${tsvLines.length} 筆「${label}」，可直接至 Excel 按 Ctrl+V 貼上！`, 'success');
+            } catch (err) {
+                showToast('複製失敗，請改用匯出 CSV 功能', 'error');
+            }
+        }
+
+        // ==========================================
+        // 7. 範例資料與工具函式
+        // ==========================================
+
+        function loadSampleData() {
+            travelRecords = [
+                { id: 101, purpose: '外出', date: '2026-11-04', transport: '高鐵', location: '新竹-台北', mileage: null, ratePerKm: null, fee: 290, total: 290 },
+                { id: 102, purpose: '外出', date: '2026-11-04', transport: '捷運', location: '板橋-永寧', mileage: null, ratePerKm: null, fee: 25, total: 25 },
+                { id: 103, purpose: '外出', date: '2026-11-11', transport: '汽車', location: '新竹-台中', mileage: 98, ratePerKm: 7, fee: 686, total: 686 },
+                { id: 104, purpose: '外出', date: '2026-11-18', transport: '高鐵', location: '新竹-嘉義', mileage: null, ratePerKm: null, fee: 670, total: 670 }
+            ];
+
+            advanceRecords = [
+                { id: 201, purpose: '充電費', date: '2026-11-06', vendor: 'EVOASIS', invoice: 'EL-78007020', item: 'RED-1190充電費', price: 420, qty: 1, total: 420 },
+                { id: 202, purpose: '停車費', date: '2026-11-11', vendor: '台中市公有停車場', invoice: '', item: 'RED-1190停車費', price: 90, qty: 1, total: 90 },
+                { id: 203, purpose: 'ETC儲值', date: '2026-11-14', vendor: '遠通電收', invoice: 'EM-11223344', item: 'RED-1190 ETC儲值費', price: 500, qty: 1, total: 500 },
+                { id: 204, purpose: '代墊支出', date: '2026-11-18', vendor: 'FamilyMart', invoice: 'EN-55667788', item: '工班飲料', price: 35, qty: 6, total: 210 }
+            ];
+
+            renderAll();
+            showToast('已載入 2026年11月 範例請款資料！', 'success');
+        }
+
+        function csvEscape(str) {
+            if (str === null || str === undefined) return '';
+            const s = String(str);
+            if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+                return `"${s.replace(/"/g, '""')}"`;
+            }
+            return s;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-gray-800 text-white';
+            let icon = '<i class="fa-solid fa-circle-info text-blue-400"></i>';
+            
+            if (type === 'success') {
+                bgClass = 'bg-gray-900 text-white border-l-4 border-emerald-500';
+                icon = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+            } else if (type === 'error') {
+                bgClass = 'bg-gray-900 text-white border-l-4 border-red-500';
+                icon = '<i class="fa-solid fa-circle-exclamation text-red-400"></i>';
+            } else if (type === 'warning') {
+                bgClass = 'bg-gray-900 text-white border-l-4 border-amber-500';
+                icon = '<i class="fa-solid fa-triangle-exclamation text-amber-400"></i>';
+            }
+
+            toast.className = `toast-enter ${bgClass} px-4 py-3 rounded-lg shadow-lg text-sm flex items-center gap-2.5 max-w-sm`;
+            toast.innerHTML = `${icon}<span>${escapeHtml(message)}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
